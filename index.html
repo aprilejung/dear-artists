@@ -45,6 +45,29 @@
       transition: background-color 0.6s ease-in-out;
     }
 
+    /* Intro screen: "Best experienced with sound" before dear; click to fade into #start. */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #FFFFF2;
+      cursor: pointer;
+      font-family: "DM Mono", monospace;
+      font-size: clamp(14px, 2.5vw, 18px);
+      color: #333;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+      transition: opacity 0.5s ease-out;
+    }
+    #intro.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     /* #start = start screen with Dear.png or text block; centered. */
     #start {
       position: fixed;
@@ -57,6 +80,11 @@
       background-color: #FFFFF2;
       cursor: pointer;
       z-index: 10;
+      transition: opacity 0.5s ease-out;
+    }
+    #start.start-hidden {
+      opacity: 0;
+      pointer-events: none;
     }
 
     #start img {
@@ -329,6 +357,7 @@
       font-family: "DM Mono", monospace;
       font-style: italic;
       white-space: pre-wrap;
+      text-align: center;
       display: none;
       padding: 0 20px;
       box-sizing: border-box;
@@ -343,30 +372,26 @@
 </head>
 
 <body>
-  <!-- <body> = the visible content of the page. -->
-
-  <div id="start"></div>
+  <div id="intro" class="intro-screen">Best experienced with sound</div>
+  <div id="start" class="start-hidden"></div>
 
   <div class="control-bar-wrap" id="control-bar-wrap">
     <nav id="control-bar" aria-label="Controls">
       <a href="info.html" title="Information" id="control-info">
-        <img src="info_default.png" alt="Information" data-hover="info_hover.png" data-default="info_default.png">
+        <img src="images/info_default.png" alt="Information" data-hover="images/info_hover.png" data-default="images/info_default.png">
       </a>
       <button type="button" title="Sound on/off" id="control-sound" aria-pressed="false">
-        <img src="sound_off_default.png" alt="Sound off" data-default-on="sound_on_default.png" data-hover-on="sound_on_hover.png" data-default-off="sound_off_default.png" data-hover-off="sound_off_hover.png">
+        <img src="images/sound_off_default.png" alt="Sound off" data-default-on="images/sound_on_default.png" data-hover-on="images/sound_on_hover.png" data-default-off="images/sound_off_default.png" data-hover-off="images/sound_off_hover.png">
       </button>
       <button type="button" title="Text / Handwritten" id="control-text-hand" aria-pressed="false">
-        <img src="text_default.png" alt="Handwritten" data-default-hand="hand_default.png" data-hover-hand="hand_hover.png" data-default-text="text_default.png" data-hover-text="text_hover.png">
+        <img src="images/text_default.png" alt="Handwritten" data-default-hand="images/hand_default.png" data-hover-hand="images/hand_hover.png" data-default-text="images/text_default.png" data-hover-text="images/text_hover.png">
       </button>
     </nav>
   </div>
 
-  <!-- Load the Matter.js library from the same folder. It adds physics (gravity, bouncing) to the page. -->
-  <script src="Matter.js"></script>
+  <script src="js/Matter.js"></script>
 
-  <!-- Our own JavaScript: the behavior of the page (what happens on click, how images spawn, etc.). -->
   <script>
-    // ========== CONSTANTS AND LISTS WE BUILD ONCE ==========
     // const = a variable that we don't plan to change. UPPERCASE is a convention for "this won't change."
 
     const TOTAL_IMAGES = 50;
@@ -378,29 +403,19 @@
     for (let i = 1; i <= TOTAL_IMAGES; i += 1) {
       // for loop: repeat the code inside the braces. i starts at 1, then 2, 3, ... up to 50.
       // i += 1 is the same as i = i + 1 (add 1 to i each time).
-      ingList.push("ing" + i + ".png");
+      ingList.push("images/ing" + i + ".png");
       // .push() adds one item to the end of the array. "ing" + 1 + ".png" gives "ing1.png".
     }
     // After this loop, ingList = ["ing1.png", "ing2.png", ..., "ing50.png"].
 
   const centerImageList = [];
   for (let i = 1; i <= TOTAL_IMAGES; i += 1) {
-    centerImageList.push("image" + i + ".png");
+    centerImageList.push("images/image" + i + ".png");
   }
-  // Same idea: list of "image1.png", "image2.png", ... for the big center image.
-
-  // ========== VARIABLES THAT CHANGE WHILE THE APP RUNS ==========
-  // let = a variable we might change later.
-
     let currentIndex = 0;
-    // Which image we're on (0 = first, 1 = second, ...). We use this to know which ing/center image to show next.
 
     const ingHeightPx = 48;
-    // Base height in pixels for "ing" images at reference viewport width. Current size: 48px tall, width from aspect ratio (default ~144×48).
-
     const ingReferenceWidth = 768;
-    // Viewport width at which ing images use base size (48px); below this = mobile scale, above = scale up (max 1.2×).
-
     const ingMobileScale = 0.85;
     // Mobile (≤768px): ing images at this fraction of base size (a little smaller).
 
@@ -478,7 +493,7 @@
     // stop overlay: user can't click for 3s, then we set overlayClickable = true.
     const stopOverlayMinMs = 3000;
     let writingAudio = null;
-    // writing.wav on loop until spawn starts; we pause it when start is hidden.
+    // writing.mp3 on loop until spawn starts; we pause it when start is hidden.
     let spotlightWritingAudio = null;
     // writing.mp3 on loop during spotlight scroll; stopped when DO section is in view; respects isMuted.
     let dearAudio = null;
@@ -486,19 +501,19 @@
     let useTextMode = false;
     const TOTAL_DEAR_SCREENS = 4;
     let currentDearIndex = 0;
-    const dearImageList = ["dear1.png", "dear2.png", "dear3.png", "stop1.png"];
+    const dearImageList = ["images/dear1.png", "images/dear2.png", "images/dear3.png", "images/stop1.png"];
     const DEAR_TEXT = "Dear Eva,\n    It will be almost a month since you wrote to me and you have possibly forgotten your state of mind (I doubt it though). You seem the same as always, and being you, hate every minute of it.";
     const DEAR3_TEXT = "Learn to say \"F*** You\" to the world once in a while. You have every right to.";
 
     const ADVICE_TEXTS = {
-      "advice1.png": "I have much confidence in you and even though you are tormenting yourself, the work you do is very good.",
-      "advice2.png": "Try to do some BAD work— the worst you can think of and see what happens but mainly relax and let everything go to hell—you are not responsible for the world—you are only responsible for your work—so DO IT.",
-      "advice3.png": "You belong in the most secret part of you.",
-      "advice4.png": "Don't worry about cool, make your own uncool.",
-      "advice5.png": "Make your own, your own world.",
-      "advice6.png": "If you fear, make it work for you—draw, paint your fear, anxiety.",
-      "advice7.png": "You must practice being stupid, dumb, unthinking,",
-      "advice8.png": ""
+      "images/advice1.png": "I have much confidence in you and even though you are tormenting yourself, the work you do is very good.",
+      "images/advice2.png": "Try to do some BAD work— the worst you can think of and see what happens but mainly relax and let everything go to hell—you are not responsible for the world—you are only responsible for your work—so DO IT.",
+      "images/advice3.png": "You belong in the most secret part of you.",
+      "images/advice4.png": "Don't worry about cool, make your own uncool.",
+      "images/advice5.png": "Make your own, your own world.",
+      "images/advice6.png": "If you fear, make it work for you—draw, paint your fear, anxiety.",
+      "images/advice7.png": "You must practice being stupid, dumb, unthinking,",
+      "images/advice8.png": ""
     };
 
     function updateDearScreenVisibility() {
@@ -556,8 +571,8 @@
       const infoLink = document.getElementById("control-info");
       const infoImg = infoLink.querySelector("img");
       if (infoImg) {
-        infoLink.addEventListener("mouseenter", function () { infoImg.src = infoImg.dataset.hover || "info_hover.png"; });
-        infoLink.addEventListener("mouseleave", function () { infoImg.src = infoImg.dataset.default || "info_default.png"; });
+        infoLink.addEventListener("mouseenter", function () { infoImg.src = infoImg.dataset.hover || "images/info_hover.png"; });
+        infoLink.addEventListener("mouseleave", function () { infoImg.src = infoImg.dataset.default || "images/info_default.png"; });
       }
 
       const soundBtn = document.getElementById("control-sound");
@@ -565,7 +580,7 @@
       function updateSoundIcon() {
         if (!soundImg) return;
         const on = !isMuted;
-        soundImg.src = on ? (soundImg.dataset.defaultOn || "sound_on_default.png") : (soundImg.dataset.defaultOff || "sound_off_default.png");
+        soundImg.src = on ? (soundImg.dataset.defaultOn || "images/sound_on_default.png") : (soundImg.dataset.defaultOff || "images/sound_off_default.png");
         soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
         soundBtn.title = on ? "Sound on (click to mute)" : "Sound off (click to unmute)";
       }
@@ -590,10 +605,10 @@
                 dearAudio.currentTime = 0;
                 dearAudio = null;
               }
-              dearAudio = new Audio("dear_sound" + (currentDearIndex + 1) + ".wav");
+              dearAudio = new Audio("sounds/dear_sound" + (currentDearIndex + 1) + ".wav");
               dearAudio.play().catch(function () {});
               if (currentDearIndex === 1 || currentDearIndex === 3) {
-                const slap = new Audio("slap.wav");
+                const slap = new Audio("sounds/slap.wav");
                 slap.play().catch(function () {});
               }
             }
@@ -601,7 +616,7 @@
         });
         soundBtn.addEventListener("mouseenter", function () {
           if (!soundImg) return;
-          soundImg.src = !isMuted ? (soundImg.dataset.hoverOn || "sound_on_hover.png") : (soundImg.dataset.hoverOff || "sound_off_hover.png");
+          soundImg.src = !isMuted ? (soundImg.dataset.hoverOn || "images/sound_on_hover.png") : (soundImg.dataset.hoverOff || "images/sound_off_hover.png");
         });
         soundBtn.addEventListener("mouseleave", function () { updateSoundIcon(); });
         updateSoundIcon();
@@ -612,7 +627,7 @@
       function updateTextHandIcon() {
         if (!textHandImg) return;
         const hand = !useTextMode;
-        textHandImg.src = hand ? (textHandImg.dataset.defaultText || "text_default.png") : (textHandImg.dataset.defaultHand || "hand_default.png");
+        textHandImg.src = hand ? (textHandImg.dataset.defaultText || "images/text_default.png") : (textHandImg.dataset.defaultHand || "images/hand_default.png");
         textHandImg.alt = hand ? "Handwritten" : "Text";
         textHandBtn.setAttribute("aria-pressed", useTextMode ? "true" : "false");
         textHandBtn.title = hand ? "Handwritten (click for text)" : "Text (click for handwritten)";
@@ -629,7 +644,7 @@
         });
         textHandBtn.addEventListener("mouseenter", function () {
           if (!textHandImg) return;
-          textHandImg.src = !useTextMode ? (textHandImg.dataset.hoverText || "text_hover.png") : (textHandImg.dataset.hoverHand || "hand_hover.png");
+          textHandImg.src = !useTextMode ? (textHandImg.dataset.hoverText || "images/text_hover.png") : (textHandImg.dataset.hoverHand || "images/hand_hover.png");
         });
         textHandBtn.addEventListener("mouseleave", function () { updateTextHandIcon(); });
         updateTextHandIcon();
@@ -800,9 +815,9 @@
           currentDearIndex = 1;
           updateDearScreenVisibility();
           if (!isMuted) {
-            dearAudio = new Audio("dear_sound2.wav");
+            dearAudio = new Audio("sounds/dear_sound2.wav");
             dearAudio.play().catch(function () {});
-            const slap = new Audio("slap.wav");
+            const slap = new Audio("sounds/slap.wav");
             slap.play().catch(function () {});
           }
         } else if (currentDearIndex === 1) {
@@ -818,7 +833,7 @@
           currentDearIndex = 2;
           updateDearScreenVisibility();
           if (!isMuted) {
-            dearAudio = new Audio("dear_sound3.wav");
+            dearAudio = new Audio("sounds/dear_sound3.wav");
             dearAudio.play().catch(function () {});
           }
         } else if (currentDearIndex === 2) {
@@ -830,9 +845,9 @@
           currentDearIndex = 3;
           updateDearScreenVisibility();
           if (!isMuted) {
-            dearAudio = new Audio("dear_sound4.wav");
+            dearAudio = new Audio("sounds/dear_sound4.wav");
             dearAudio.play().catch(function () {});
-            const slap = new Audio("slap.wav");
+            const slap = new Audio("sounds/slap.wav");
             slap.play().catch(function () {});
           }
         } else {
@@ -862,7 +877,7 @@
       // updateCenterImage(centerImageList[currentIndex], currentIndex);  // image1-50.png center display commented out
 
       if (!isMuted) {
-        const snd = new Audio("sound" + (currentIndex + 1) + ".wav");
+        const snd = new Audio("sounds/sound" + (currentIndex + 1) + ".wav");
         snd.play().catch(function () {});
         if (currentIndex + 1 === TOTAL_IMAGES) {
           sound50Finished = false;
@@ -873,14 +888,14 @@
             const wrap = document.createElement("div");
             wrap.className = "stop-overlay-wrap";
             const stopImg = document.createElement("img");
-            stopImg.src = "stopitjust.png";
+            stopImg.src = "images/stopitjust.png";
             stopImg.alt = "";
             wrap.appendChild(stopImg);
             document.body.appendChild(wrap);
             overlayClickable = false;
             if (!isMuted) {
               sound51Finished = false;
-              const snd51 = new Audio("sound51.wav");
+              const snd51 = new Audio("sounds/sound51.wav");
               snd51.play().catch(function () {});
               snd51.onended = function () { sound51Finished = true; };
             }
@@ -900,7 +915,7 @@
           const wrap = document.createElement("div");
           wrap.className = "stop-overlay-wrap";
           const stopImg = document.createElement("img");
-          stopImg.src = "stopitjust.png";
+          stopImg.src = "images/stopitjust.png";
           stopImg.alt = "";
           wrap.appendChild(stopImg);
           document.body.appendChild(wrap);
@@ -936,7 +951,7 @@
     function showSpotlightPhase() {
       const scrollWrap = document.createElement("div");
       scrollWrap.className = "advice-scroll-wrap";
-      const imageList = ["arrow.png", "advice1.png", "advice2.png", "advice3.png", "advice4.png", "advice5.png", "advice6.png", "advice7.png", "advice8.png", "then.png", "DO_default.png"];
+      const imageList = ["images/arrow.png", "images/advice1.png", "images/advice2.png", "images/advice3.png", "images/advice4.png", "images/advice5.png", "images/advice6.png", "images/advice7.png", "images/advice8.png", "images/then.png", "images/DO_default.png"];
       const overlay = document.createElement("div");
       overlay.className = "spotlight-overlay";
       overlay.setAttribute("aria-hidden", "true");
@@ -947,10 +962,10 @@
       imageList.forEach(function (src) {
         const section = document.createElement("section");
         let cls = "advice-scroll-section";
-        if (src === "DO_default.png") {
+        if (src === "images/DO_default.png") {
           cls += " do-spaced do-section";
           doSection = section;
-        } else if (src === "advice8.png") cls += " advice8-small";
+        } else if (src === "images/advice8.png") cls += " advice8-small";
         section.className = cls;
 
         const hasText = ADVICE_TEXTS.hasOwnProperty(src);
@@ -970,16 +985,16 @@
           const img = document.createElement("img");
           img.src = src;
           img.alt = "";
-          if (src === "DO_default.png") {
+          if (src === "images/DO_default.png") {
             img.addEventListener("mouseenter", function () {
-              if (!window.matchMedia("(max-width: 767px)").matches) img.src = "DO_hover.png";
+              if (!window.matchMedia("(max-width: 767px)").matches) img.src = "images/DO_hover.png";
             });
             img.addEventListener("mouseleave", function () {
-              if (!window.matchMedia("(max-width: 767px)").matches) img.src = "DO_default.png";
+              if (!window.matchMedia("(max-width: 767px)").matches) img.src = "images/DO_default.png";
             });
             img.addEventListener("click", function () {
               if (window.matchMedia("(max-width: 767px)").matches) {
-                img.src = img.src.indexOf("DO_hover") !== -1 ? "DO_default.png" : "DO_hover.png";
+                img.src = img.src.indexOf("DO_hover") !== -1 ? "images/DO_default.png" : "images/DO_hover.png";
               }
             });
           }
@@ -989,7 +1004,7 @@
         scrollWrap.appendChild(section);
       });
 
-      spotlightWritingAudio = new Audio("writing.mp3");
+      spotlightWritingAudio = new Audio("sounds/writing.mp3");
       spotlightWritingAudio.loop = true;
       if (!isMuted) spotlightWritingAudio.play().catch(function () {});
 
@@ -1043,10 +1058,25 @@
     // ========== WIRE UP THE CLICK LISTENER AND START SCREEN ==========
     document.body.addEventListener("click", spawnOnClick);
 
+    const INTRO_FADE_MS = 500;
+    const introEl = document.getElementById("intro");
     const startEl = document.getElementById("start");
+    if (introEl && startEl) {
+      introEl.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (introEl._dismissed) return;
+        introEl._dismissed = true;
+        introEl.classList.add("fade-out");
+        setTimeout(function () {
+          introEl.style.display = "none";
+          startEl.classList.remove("start-hidden");
+        }, INTRO_FADE_MS);
+      });
+    }
     const startimg = document.createElement("img");
     startimg.className = "start-dear-img";
-    startimg.src = "dear1.png";
+    startimg.src = "images/dear1.png";
     startimg.alt = "Click to start";
     startEl.appendChild(startimg);
 
@@ -1059,7 +1089,7 @@
 
     updateDearScreenVisibility();
 
-    writingAudio = new Audio("writing.wav");
+    writingAudio = new Audio("sounds/writing.mp3");
     writingAudio.loop = true;
     if (!isMuted) writingAudio.play().catch(function () {});
 
